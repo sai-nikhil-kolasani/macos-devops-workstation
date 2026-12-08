@@ -69,6 +69,7 @@ publishable() {
 }
 
 @test "no personal or employer identifiers in the publishable file set (including hidden files)" {
+  [ -z "${CI:-}" ] || skip "CI runner account name (for example \"runner\") is not a personal identifier"
   local pat; pat="$(whoami)"
   # shellcheck disable=SC2046
   run grep -rIiF -e "$pat" $(publishable)

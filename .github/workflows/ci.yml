@@ -1,0 +1,50 @@
+name: CI
+# Definitions only: review before enabling. Nothing here publishes, releases or needs secrets.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint-and-test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15]   # Apple Silicon runners
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install test tools
+        run: brew install shellcheck bats-core
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+      - name: Syntax
+        run: for f in bootstrap.sh lib/*.sh scripts/*.sh; do /bin/bash -n "$f"; done
+      - name: ShellCheck
+        run: shellcheck -x -S warning bootstrap.sh lib/*.sh scripts/*.sh tests/helpers/*.bash
+      - name: Bats (mocked + static)
+        run: bats tests
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Secret and personal-data patterns
+        run: |
+          if grep -rInE 'gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY' . --exclude-dir=.git --exclude=safety.bats --exclude=static.bats; then
+            echo "possible secret found"; exit 1; fi
+      - name: Forbidden machine-specific paths
+        run: |
+          if grep -rInE '/Users/[A-Za-z0-9._-]+' . --exclude-dir=.git --exclude=static.bats; then echo "machine path found"; exit 1; fi
+      - name: Dangerous commands
+        run: |
+          if grep -rnE 'csrutil disable|--master-disable|sudo brew|curl[^|]*\|[[:space:]]*(ba)?sh' bootstrap.sh lib scripts; then exit 1; fi

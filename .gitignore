@@ -1,0 +1,30 @@
+# Runtime artifacts: logs, reports, checkpoints, backups, generated Brewfiles
+.state/
+*.log
+*.bak
+*.ws.new
+*.tmp
+*.swp
+
+# Credentials and keys (never commit)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.token
+.netrc
+
+# Local overrides
+*.local
+
+# macOS-generated files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
